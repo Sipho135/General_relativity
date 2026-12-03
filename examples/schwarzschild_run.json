@@ -1,0 +1,22 @@
+{
+  "mass": 1.0,
+  "xmin": -100.0,
+  "xmax": 200.0,
+  "dx": 0.2,
+  "duration": 200.0,
+  "observer": 50.0,
+  "center": 30.0,
+  "width": 3.0,
+  "amplitude": 0.01,
+  "dt": null,
+  "ell": 2,
+  "direction": "ingoing",
+  "actual_dx": 0.20000000000000284,
+  "actual_dt": 0.1,
+  "steps": 2000,
+  "points": 1501,
+  "equation": "psi_tt = psi_xx - V_RW psi",
+  "units": "G=c=1",
+  "boundary": "First-order Mur approximation at both finite edges",
+  "limitations": "Linear axial perturbations; finite-boundary error; no QNM fit"
+}
