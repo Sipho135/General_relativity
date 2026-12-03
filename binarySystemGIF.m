@@ -1,6 +1,7 @@
 function binarySystemGIF(fileName, h, U, V, lapse)
-    % Binary system animation
-    for s = 1:12:865
+    % Prescribed spiral paths; these do not solve binary orbital dynamics.
+    extent = 1.1 * max(abs([U(:); V(:)]));
+    for s = 1:12:size(U, 2)
         clf;
         hold on;
         plot(U(1,s), U(2,s), 'o', 'Color', [1 0 1], 'linewidth', 13);
@@ -9,8 +10,10 @@ function binarySystemGIF(fileName, h, U, V, lapse)
         line(V(1,1:s), V(2,1:s), 'Color', [0 0 1], 'linewidth', 1);
         ax = gca;
         ax.Clipping = 'off';
+        axis equal;
+        axis([-extent, extent, -extent, extent]);
         axis off;
-        title('Binary system', 'fontsize', 16, 'Color', [1 1 1]);
+        title('Prescribed binary paths', 'fontsize', 16, 'Color', [1 1 1]);
         view(3); camroll(70); zoom(1.8);
         drawnow;
         frame = getframe(h);
