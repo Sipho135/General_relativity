@@ -1,0 +1,55 @@
+{
+  "free_wave": {
+    "dx": [
+      0.3999999999999986,
+      0.1999999999999993,
+      0.10000000000000142
+    ],
+    "rms_error": [
+      0.0009291866264425317,
+      0.0002320580191727105,
+      5.8023388232809565e-05
+    ],
+    "observed_order": [
+      2.001482836704462,
+      1.9997791050149072
+    ]
+  },
+  "schwarzschild_self_convergence": {
+    "mass": 1,
+    "ell": 2,
+    "duration": 120,
+    "observer": 50,
+    "dx": [
+      0.4,
+      0.2,
+      0.1
+    ],
+    "successive_waveform_rms_differences": [
+      4.8432872197819946e-06,
+      1.2126009115523606e-06
+    ],
+    "difference_ratio": 3.9941312707588703,
+    "observed_order": 1.9978817490464496
+  },
+  "boundary_extension": {
+    "duration": 120,
+    "dx": 0.2,
+    "domain": [
+      -100,
+      200
+    ],
+    "extended_domain": [
+      -150,
+      250
+    ],
+    "observer": 50,
+    "waveform_rms_difference": 1.0349009831307352e-07,
+    "note": "Includes small temporal interpolation differences; not an arbitrary-run error bound."
+  },
+  "versions": {
+    "numpy": "2.3.5",
+    "matplotlib": "3.10.8",
+    "Pillow": "13.0.0"
+  }
+}
