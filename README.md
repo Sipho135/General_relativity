@@ -9,6 +9,7 @@ have been converted to Python; MATLAB is no longer required.
 | VPython particle ring | Illustrate plus/cross transverse displacement |
 | Binary and surface GIFs | Prescribed paths and schematic angular patterns |
 | Regge–Wheeler solver | Numerically evolve a linear black-hole perturbation |
+| Inspiral-driven particle ring | Quadrupole waveform driving a numerical geodesic-deviation response |
 
 The animations prescribe their shapes. The numerical solver independently
 evolves a PDE on a fixed Schwarzschild background. It does not simulate a
@@ -84,6 +85,33 @@ plane, so the display shows local transverse deformation. Adjust it with
 `animate("x", duration=20, dt=0.01, fps=100, amplitude=0.1)` after importing
 `animate` from `gravitationalWave`. `dt` advances simulation time; `fps` sets
 the requested playback rate.
+
+## Inspiral-driven test particles
+
+```bash
+python tidal_particles.py
+```
+
+This produces a combined animation of a leading-order circular inspiral, a
+magnified distant test-particle ring and its two physical wave polarizations.
+It uses quadrupole energy loss and numerically integrates first-order geodesic
+deviation. The output folder `outputs/tidal_particles/` contains a GIF,
+a diagnostic PNG, unscaled strain CSV, physical particle displacement NPZ
+and a JSON manifest with the display magnification and integration error.
+
+The default total mass is 1 in G=c=1 units, with separation decreasing from
+12 to 10. Source time and retarded observer time are aligned after removing
+the constant propagation delay. The model stops before merger. The ring is
+in the distant wave zone and is small relative to the wavelength; it is not
+a set of particles orbiting near the binary. Its motion represents proper
+separations in a local detector frame, not changes in TT-gauge coordinates.
+
+Use `--inclination 1.5707963267948966` for edge-on, primarily plus polarization,
+or `--distance 20000` to halve the physical strain. Magnification adjusts only
+the display. See [the equations, assumptions and sources](docs/tidal_model.md).
+This toy model is independent of the Regge–Wheeler solver.
+
+![Inspiral-driven test particles](examples/tidal_particles.png)
 
 ## Run the numerical solver
 

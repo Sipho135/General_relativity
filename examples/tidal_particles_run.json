@@ -1,0 +1,19 @@
+{
+  "m1": 0.5,
+  "m2": 0.5,
+  "start": 12.0,
+  "stop": 10.0,
+  "distance": 10000.0,
+  "inclination": 0.0,
+  "phase0": 0,
+  "samples_per_cycle": 256,
+  "units": "G=c=1",
+  "frames": 180,
+  "fps": 20,
+  "display_gain": 20000.0,
+  "maximum_response_error_relative_to_peak_displacement": 0.001026354168970881,
+  "physical_peak_strain": 1e-05,
+  "initial_conditions": "wave-consistent displacement and velocity",
+  "model": "Newtonian circular quadrupole inspiral + first-order geodesic deviation",
+  "limitations": "No merger, backreaction from test particles, redshift or near-source orbits"
+}
