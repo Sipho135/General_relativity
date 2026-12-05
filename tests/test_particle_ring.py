@@ -1,13 +1,13 @@
 """Physical invariants and animation regressions; no browser required."""
 import math
-from pathlib import Path
-import runpy
 import sys
 import types
 import unittest
 from unittest.mock import patch
 
-import gravitationalWave as wave
+from general_relativity.models import particle_ring as wave
+from general_relativity.visualization import particle_ring as display
+from general_relativity.cli import particle_ring as ring_cli
 
 
 class PositionAssertions:
@@ -93,7 +93,7 @@ class AnimationTests(PositionAssertions, unittest.TestCase):
         fake.vector = lambda *coordinates: coordinates
         fake.rate = rate
         with patch.dict(sys.modules, {"vpython": fake}):
-            wave.animate(mode, duration=0.3, dt=0.1, fps=30,
+            display.animate(mode, duration=0.3, dt=0.1, fps=30,
                          angular_frequency=3, amplitude=0.2)
         frames.append(tuple(p.pos for p in particles))
         return frames, rates
@@ -125,19 +125,15 @@ class AnimationTests(PositionAssertions, unittest.TestCase):
         for parameters in ({"dt": 0}, {"dt": -1}, {"duration": 0},
                            {"fps": 0}, {"duration": math.inf}, {"dt": math.nan}):
             with self.subTest(parameters=parameters), self.assertRaises(ValueError):
-                wave.animate("+", **parameters)
+                display.animate("+", **parameters)
 
     def test_prompt_retries_invalid_input(self):
         with patch("builtins.input", side_effect=["bad", " X "]), \
-                patch.object(wave, "animate") as animate:
-            wave.main()
+                patch.object(ring_cli, "animate") as animate:
+            ring_cli.main([])
         animate.assert_called_once_with("x")
 
-    def test_original_filename_still_runs_main(self):
-        legacy = Path(wave.__file__).with_name("gravtationalWave.py")
-        with patch.object(wave, "main") as main:
-            runpy.run_path(str(legacy), run_name="__main__")
-        main.assert_called_once_with()
+
 
 
 if __name__ == "__main__":

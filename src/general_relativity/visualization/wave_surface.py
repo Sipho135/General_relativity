@@ -6,7 +6,7 @@ from matplotlib.animation import PillowWriter
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-from polarizationPattern import polarization_pattern, surface_values
+from ..models.polarization import polarization_pattern, surface_values
 
 
 def deformation_gif(filename, polarization="+", fps=20, frames=24, grid_size=31):

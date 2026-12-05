@@ -6,8 +6,10 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from tidal_particles import (export_model, integrate_response, linear_displacement,
-                             quadrupole_inspiral, ring_positions, strain_tensor)
+from general_relativity.models.inspiral import quadrupole_inspiral
+from general_relativity.solvers.tidal_response import (integrate_response, linear_displacement,
+                                                      ring_positions, strain_tensor)
+from general_relativity.visualization.tidal_particles import export_model
 
 
 class TidalParticleTests(unittest.TestCase):

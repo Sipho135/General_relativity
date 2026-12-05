@@ -5,7 +5,8 @@ import unittest
 
 import numpy as np
 
-from regge_wheeler import (evolve_wave, export_result, free_wave_convergence,
+from general_relativity.visualization.regge_wheeler import export_result
+from general_relativity.solvers.regge_wheeler import (evolve_wave, free_wave_convergence,
                           radius_from_tortoise, regge_wheeler_potential, solve_regge_wheeler)
 
 

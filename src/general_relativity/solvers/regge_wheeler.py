@@ -3,11 +3,8 @@
 Solve psi_tt = psi_xx - V psi on a uniform tortoise-coordinate grid.
 This evolves linear perturbations of a fixed black hole, not a binary merger.
 """
-import argparse
 from dataclasses import dataclass
-import json
 import math
-from pathlib import Path
 
 import numpy as np
 
@@ -157,71 +154,3 @@ def free_wave_convergence():
     orders = [math.log(errors[i]/errors[i+1])/math.log(spacings[i]/spacings[i+1])
               for i in range(len(errors)-1)]
     return {"dx": spacings, "rms_error": errors, "observed_order": orders}
-
-
-def export_result(result, output_dir, parameters):
-    """Write portable data, a run manifest and a static diagnostic plot."""
-    from matplotlib.backends.backend_agg import FigureCanvasAgg
-    from matplotlib.figure import Figure
-
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    np.savetxt(output_dir/"waveform.csv", np.column_stack((result.times, result.waveform)),
-               delimiter=",", header="time,psi", comments="")
-    np.savetxt(output_dir/"potential.csv", np.column_stack((result.x, result.potential)),
-               delimiter=",", header="tortoise_radius,potential", comments="")
-    np.savez_compressed(output_dir/"snapshots.npz", x=result.x,
-                        times=result.snapshot_times, psi=result.snapshots)
-    manifest = dict(parameters, actual_dx=result.dx, actual_dt=result.dt,
-                    steps=len(result.times)-1, points=len(result.x),
-                    equation="psi_tt = psi_xx - V_RW psi", units="G=c=1",
-                    boundary="First-order Mur approximation at both finite edges",
-                    limitations="Linear axial perturbations; finite-boundary error; no QNM fit")
-    (output_dir/"run.json").write_text(json.dumps(manifest, indent=2)+"\n")
-    fig = Figure(figsize=(9, 8), layout="constrained")
-    FigureCanvasAgg(fig)
-    axes = fig.subplots(3, 1)
-    axes[0].plot(result.x, result.potential, color="purple")
-    axes[0].set(xlabel="Tortoise radius r*", ylabel="V_RW",
-                title=f"Schwarzschild axial perturbation, M={parameters['mass']}, ell={parameters['ell']}")
-    axes[1].plot(result.times, result.waveform, linewidth=1)
-    axes[1].set(xlabel="Time t", ylabel="psi at observer",
-                title=f"Observer at r*={parameters['observer']}")
-    for index in np.unique(np.linspace(0, len(result.snapshots)-1, 4, dtype=int)):
-        axes[2].plot(result.x, result.snapshots[index], linewidth=1,
-                     label=f"t={result.snapshot_times[index]:.1f}")
-    axes[2].set(xlabel="Tortoise radius r*", ylabel="psi")
-    axes[2].legend()
-    fig.savefig(output_dir/"diagnostics.png", dpi=130)
-    fig.clear()
-    return output_dir
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    defaults = dict(mass=1.0, xmin=-100.0, xmax=200.0, dx=0.2, duration=200.0,
-                    observer=50.0, center=30.0, width=3.0, amplitude=0.01)
-    for name, default in defaults.items():
-        parser.add_argument(f"--{name}", type=float, default=default)
-    parser.add_argument("--dt", type=float, default=None)
-    parser.add_argument("--ell", type=int, default=2)
-    parser.add_argument("--direction", choices=("ingoing", "outgoing", "stationary"), default="ingoing")
-    parser.add_argument("--output-dir", type=Path, default=Path("outputs/regge_wheeler"))
-    parser.add_argument("--convergence", action="store_true", help="Also run the exact free-wave benchmark")
-    args = vars(parser.parse_args())
-    output_dir = args.pop("output_dir")
-    convergence = args.pop("convergence")
-    try:
-        result = solve_regge_wheeler(**args)
-    except (ValueError, FloatingPointError, RuntimeError) as error:
-        parser.error(str(error))
-    export_result(result, output_dir, args)
-    if convergence:
-        report = free_wave_convergence()
-        (output_dir/"convergence.json").write_text(json.dumps(report, indent=2)+"\n")
-        print("Free-wave observed orders:", report["observed_order"])
-    print(f"Saved {len(result.times)-1} steps, dx={result.dx:g}, dt={result.dt:g} to {output_dir}")
-
-
-if __name__ == "__main__":
-    main()
