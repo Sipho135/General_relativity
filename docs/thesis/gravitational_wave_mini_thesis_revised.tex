@@ -1,0 +1,405 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{iftex}
+\ifPDFTeX\usepackage[utf8]{inputenc}\fi
+\usepackage{lmodern,amsmath,amssymb,graphicx,booktabs,tabularx}
+\usepackage[margin=26mm]{geometry}
+\usepackage{microtype,caption,fancyhdr}
+\usepackage[hidelinks,breaklinks]{hyperref}
+\usepackage{listings}
+\graphicspath{{figures/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\headheight}{14pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Gravitational-wave polarization and perturbations}
+\fancyhead[R]{\small Sipho Nkele}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible,frame=single}
+\captionsetup{font=small,labelfont=bf}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\hypersetup{pdftitle={Gravitational-Wave Polarization and Linear Perturbations},pdfauthor={Sipho Nkele}}
+\input{results_metadata.tex}
+\title{Gravitational-Wave Polarization\\and Linear Perturbations\\[7pt]\large Analytical visualizations, inspiral-driven test particles\\and Schwarzschild wave evolution}
+\author{Sipho Nkele\\[3pt]\small Applied Mathematics: General Relativity\\\small University of Cape Town}
+\date{Mini-thesis: 5 December 2026}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{empty}
+\begin{abstract}
+This study develops a reproducible Python framework for examining gravitational-wave polarization and linear perturbations. Three complementary calculations are distinguished: an analytical ring of test particles, a distant particle ring driven by a leading circular-binary quadrupole waveform, and numerical evolution of the axial Regge--Wheeler equation on a Schwarzschild background. The theoretical development connects linearized Einstein equations, transverse--traceless polarization, local geodesic deviation, quadrupole energy balance and black-hole wave scattering. A velocity-Verlet calculation of first-order tidal displacement converges to the analytical detector response, with a default maximum discrepancy of \TidalErrorPercent\% relative to peak displacement. A free-wave benchmark and a Schwarzschild waveform refinement study exhibit approximately second-order convergence. A matched-time-step domain extension experiment exposes the sensitivity of late-time signals to finite boundaries. The accompanying package separates physical models, solvers, visualization and command-line interfaces, and passes \TestCount\ automated checks. These results validate implementations of stated approximations; they do not constitute a nonlinear binary-merger calculation or a measurement of quasinormal frequencies.
+\end{abstract}
+\newpage
+\normalsize
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\tableofcontents
+\endgroup
+\newpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+Gravitational waves make time-dependent gravitational fields accessible through their effects on matter and light. The direct observation of GW150914 established that a signal from a binary black-hole coalescence could be measured by terrestrial interferometers~\cite{ligo2016}. A useful computational introduction should connect this physical idea to equations and verifiable numerical results. It should also distinguish an animation of a proposed shape from the solution of a dynamical equation.
+
+The framework is implemented in Python. It includes analytical polarization patterns, a quadrupole inspiral that drives a numerical particle response, and a solver for Schwarzschild perturbations. Binary trajectories and a schematic scalar surface serve as educational illustrations rather than dynamical models of neutron-star merger.
+
+\subsection{Objectives and scope}
+The first objective is to obtain the two tensor polarization patterns from a consistent first-order metric perturbation. The second is to replace an independently chosen sinusoidal driver with a waveform tied to circular-binary energy loss. The third is to solve a genuine wave initial-boundary-value problem and test its accuracy. Reproducibility is part of each objective: parameters, equations, numerical errors and implementation paths must be identifiable.
+
+The calculations occupy different approximation regimes. Flat-background linearized gravity describes the local detector response. A Newtonian, adiabatic, circular-orbit model supplies the inspiral waveform. The Regge--Wheeler equation describes axial perturbations of one fixed Schwarzschild black hole. These are related subjects, but the implemented calculations are not joined into a self-consistent inspiral--merger--ringdown simulation. In particular, the Regge--Wheeler master variable is not automatically the strain applied to the particle ring.
+
+\subsection{Organization}
+Sections~\ref{sec:linear}--\ref{sec:particles} establish the geometry and detector response. Section~\ref{sec:inspiral} develops the source waveform. Sections~\ref{sec:rw}--\ref{sec:numerics} define the black-hole problem and numerical methods. Implementation and reproducibility are followed by measured results, limitations and conclusions.
+
+\section{Mathematical background and linearized gravity}\label{sec:linear}
+\subsection{Conventions and field equations}
+The metric signature is $(-,+,+,+)$. Greek indices run over spacetime coordinates and Latin indices over spatial coordinates. Unless explicitly restored, units satisfy $G=c=1$; mass, length and time therefore share a geometric unit. Tensor perturbations are dimensionless. The implemented source and black-hole examples use total mass or background mass equal to one, respectively; these are different physical normalizations for separate calculations.
+
+With vanishing cosmological constant, Einstein's equations are
+\begin{equation}
+G_{\mu\nu}\equiv R_{\mu\nu}-\tfrac12g_{\mu\nu}R=8\pi T_{\mu\nu}.
+\end{equation}
+In vacuum they imply $R_{\mu\nu}=0$. This does not imply that spacetime is flat: the Schwarzschild exterior is Ricci-flat but has nonzero Riemann curvature. Flatness would require the full Riemann tensor to vanish. This distinction is essential when moving from a Minkowski-background detector model to black-hole perturbations.
+
+For the weak-field calculation, write
+\begin{equation}
+g_{\mu\nu}=\eta_{\mu\nu}+h_{\mu\nu},\qquad |h_{\mu\nu}|\ll1,
+\quad \eta_{\mu\nu}=\mathrm{diag}(-1,1,1,1).
+\end{equation}
+To first order, $g^{\mu\nu}=\eta^{\mu\nu}-h^{\mu\nu}+O(h^2)$, with indices on $h$ raised using $\eta$. The models consistently retain first-order perturbations.
+
+\subsection{Trace reversal and the vacuum wave equation}
+Define $h=\eta^{\mu\nu}h_{\mu\nu}$ and the trace-reversed perturbation
+\begin{equation}
+\bar h_{\mu\nu}=h_{\mu\nu}-\tfrac12\eta_{\mu\nu}h.
+\end{equation}
+The first-order Ricci tensor follows from differentiating the linearized connection:
+\begin{equation}
+R^{(1)}_{\mu\nu}=\tfrac12\left(\partial_\alpha\partial_\mu h^\alpha{}_{\nu}
++\partial_\alpha\partial_\nu h^\alpha{}_{\mu}-\partial_\mu\partial_\nu h
+-\Box h_{\mu\nu}\right),
+\end{equation}
+where $\Box=-\partial_t^2+\nabla^2$. In Lorenz gauge, $\partial^\mu\bar h_{\mu\nu}=0$, the linearized equations reduce to
+\begin{equation}
+\Box\bar h_{\mu\nu}=-16\pi T_{\mu\nu}.
+\end{equation}
+Consequently a vacuum radiative perturbation satisfies a homogeneous wave equation. The separation into coordinate gauge and radiative degrees of freedom is discussed in Ref.~\cite{flanagan2005}; the present calculations adopt this standard first-order framework.
+
+\subsection{Transverse--traceless polarization}
+For a plane wave travelling along $z$, the spatial transverse--traceless (TT) perturbation can be expressed as
+\begin{equation}\label{eq:tt}
+h^{\mathrm{TT}}_{ij}(u)=
+\begin{pmatrix}h_+(u)&h_\times(u)&0\\h_\times(u)&-h_+(u)&0\\0&0&0\end{pmatrix},
+\qquad u=t-z.
+\end{equation}
+The minus sign in the $yy$ entry makes the matrix traceless. The two functions are the independent tensor polarizations of a vacuum plane wave in general relativity. A sinusoidal choice is a special case, not a necessary condition on a gravitational wave. A chirp changes its phase rate and amplitude with time.
+
+A changing, nonspherical source quadrupole can generate radiation. Acceleration alone is not a sufficient criterion: a spherically symmetric oscillation does not radiate in the tensor quadrupole approximation. Likewise, empty space need not be geometrically flat, and an animated surface is not by itself a representation of a computed spacetime metric.
+
+\section{Test particles, coordinates and measured separations}\label{sec:particles}
+\subsection{Geodesic deviation in a local detector frame}
+A test mass follows a geodesic while its contribution to spacetime curvature is neglected. The observable in the ring model is the separation of neighboring freely falling masses relative to a local reference worldline. With the curvature convention used here, geodesic deviation gives
+\begin{equation}
+\frac{d^2\xi^i}{dt^2}=-R^i{}_{0j0}\xi^j
+=\tfrac12\ddot h^{\mathrm{TT}}_{ij}\xi^j.
+\end{equation}
+The final equality holds for a weak wave and a detector much smaller than its wavelength~\cite{flanagan2005}. It describes local proper-detector separations. In TT coordinates, masses initially at rest can retain constant coordinate positions, while their proper separation changes. These are consistent descriptions; coordinate motion and a measured distance must not be conflated.
+
+Set $\boldsymbol\xi=\boldsymbol\xi_0+\delta\boldsymbol\xi$, where $\boldsymbol\xi_0$ is the nominal unperturbed separation. A consistent first-order truncation is
+\begin{equation}\label{eq:tidal}
+\delta\ddot{\boldsymbol\xi}=\tfrac12\ddot H\boldsymbol\xi_0,
+\qquad H=\begin{pmatrix}h_+&h_\times\\h_\times&-h_+\end{pmatrix}.
+\end{equation}
+The product $\ddot H\,\delta\boldsymbol\xi$ is second order in the strain and is omitted. Evolving that one product without the other second-order corrections would not yield a consistently higher-order relativistic model.
+
+\subsection{Analytical response and initial conditions}
+Integrating Eq.~\eqref{eq:tidal} twice gives the general first-order response
+\begin{equation}\label{eq:general_response}
+\delta\boldsymbol\xi(t)=\tfrac12H(t)\boldsymbol\xi_0+\mathbf a+\mathbf b\,t.
+\end{equation}
+The constants are fixed by initial displacement and velocity. The implementation uses wave-consistent data
+\begin{equation}\label{eq:consistent}
+\delta\boldsymbol\xi(0)=\tfrac12H(0)\boldsymbol\xi_0,
+\qquad \delta\dot{\boldsymbol\xi}(0)=\tfrac12\dot H(0)\boldsymbol\xi_0.
+\end{equation}
+These select $\mathbf a=\mathbf b=0$. They represent a ring already immersed in a wave, not a ring initially stationary when $\dot H(0)\neq0$. An initially stationary choice would instead introduce the homogeneous terms in Eq.~\eqref{eq:general_response}. Stating this choice avoids interpreting an integration-constant drift as wave memory or nonlinear dynamics.
+
+The explicit displacement components are
+\begin{align}
+\delta x&=\tfrac12(h_+x_0+h_\times y_0),\\
+\delta y&=\tfrac12(h_\times x_0-h_+y_0).
+\end{align}
+Thus a positive plus strain stretches the $x$ direction while contracting $y$. Cross polarization has principal axes rotated by $45^\circ$. Each analytical animation frame is calculated from the nominal coordinates rather than the preceding frame, preventing accumulated deformation and particle-identity swaps.
+
+For a nominal arm $L_0\mathbf n$, its proper-length change is
+\begin{equation}
+\frac{\delta L}{L_0}=\tfrac12n^i h^{\mathrm{TT}}_{ij}n^j+O(h^2).
+\end{equation}
+This is a directional fractional length change, not a universal scalar equality between strain and displacement independent of arm orientation.
+
+\subsection{Energy interpretation}
+Radiation transports energy, but a coordinate-dependent particle kinetic energy does not establish how much wave energy a free ring absorbs. In the far-zone, short-wavelength averaged description, restoring physical constants gives
+\begin{equation}
+F=\frac{c^3}{16\pi G}\left\langle\dot h_+^2+\dot h_\times^2\right\rangle.
+\end{equation}
+This is a wave energy flux, not an absorption model for the simulated particles. The ring has no suspension, damping or thermal response.
+
+\section{A circular-binary quadrupole driver}\label{sec:inspiral}
+\subsection{Orbital energy balance}
+Let $m_1,m_2$ be nonspinning point masses, $M=m_1+m_2$, $\mu=m_1m_2/M$, and $r$ their separation. The leading circular-orbit energy and quadrupole luminosity are
+\begin{equation}
+E=-\frac{\mu M}{2r},\qquad P=\frac{32\mu^2 M^3}{5r^5}.
+\end{equation}
+The slow-motion radiation approximation and its orbital consequences originate in the quadrupole treatment of binary radiation~\cite{peters1963}. Applying $\dot E=-P$ yields
+\begin{equation}\label{eq:shrink}
+\dot r=-\frac{64\mu M^2}{5r^3},\qquad
+r(t)^4=r_0^4-\frac{256\mu M^2}{5}t.
+\end{equation}
+The center-of-mass coordinates are $\mathbf r_1=(m_2/M)\mathbf r$ and $\mathbf r_2=-(m_1/M)\mathbf r$. The reduced mass $\mu$ is not a center-of-mass position; it is the inertial parameter of the relative Newtonian problem.
+
+Kepler's law gives $\Omega=\sqrt{M/r^3}$. The leading gravitational-wave phase obeys $\dot\Phi=2\Omega$, so the wave frequency in cycles per geometric time is $f=\Omega/\pi$. With $a=64\mu M^2/5$, integrating Eq.~\eqref{eq:shrink} gives
+\begin{equation}
+\Phi(t)=\Phi_0+\frac{4\sqrt M}{5a}\left[r_0^{5/2}-r(t)^{5/2}\right].
+\end{equation}
+The equivalent chirp-mass relation is
+\begin{equation}\label{eq:chirp}
+\dot f=\frac{96}{5}\pi^{8/3}\mathcal M^{5/3}f^{11/3},\qquad
+\mathcal M=\mu^{3/5}M^{2/5}.
+\end{equation}
+The connection between separation, phase and frequency follows directly from the stated energy balance and is consistent with the standard circular inspiral formulas~\cite{bertotti1998}.
+
+\subsection{Polarizations and inclination}
+For source distance $D$ and inclination $\iota$ measured from the orbital angular momentum, use
+\begin{equation}\label{eq:driver}
+A=\frac{4\mu M}{Dr},\quad
+h_+=A\frac{1+\cos^2\iota}{2}\cos\Phi,\quad
+h_\times=A\cos\iota\sin\Phi.
+\end{equation}
+A face-on system has circular polarization in this convention; an edge-on system has no cross component. The strain scales as $D^{-1}$. The orbital panel uses phase $\Phi/2$, ensuring that the wave completes two cycles per orbit. Overall phase conventions do not change this frequency ratio or the relative detector response.
+
+The code differentiates Eq.~\eqref{eq:driver} analytically. This avoids estimating $\ddot H$ by differencing noisy or sparsely sampled strain data. It then supplies the forcing in Eq.~\eqref{eq:tidal}. A future driver based on externally supplied waveforms would require a separately justified differentiation or curvature-reconstruction procedure.
+
+\subsection{Validity and chosen parameters}
+Table~\ref{tab:source} records the default source setup. The integration stops at $r=10M$; this is a chosen guard against continuing the approximation into merger, not a calibrated bound on post-Newtonian errors. Higher-order corrections can matter even before the cutoff. The code also requires $D f_0\geq10$ and $2R_{\mathrm{ring}}f_{\max}\leq0.05$. In units $c=1$, these demand a radiation-zone observer and a ring small compared with the shortest wavelength.
+\begin{table}[htbp]\centering
+\caption{Default inspiral-driven ring parameters. Lengths and times use total mass $M=1$.}\label{tab:source}
+\begin{tabular}{ll}\toprule
+Quantity & Value \\\midrule
+Component masses & $m_1=m_2=0.5$ \\
+Initial and final separation & $r_0=12$, $r_{\mathrm{stop}}=10$ \\
+Distance and ring radius & $D=10^4$, $R_{\mathrm{ring}}=1$ \\
+Inclination and initial wave phase & $\iota=0$, $\Phi_0=0$ \\
+Number of particles & 16 \\
+Temporal resolution & 256 samples per shortest wave cycle \\
+Initial conditions & Eq.~\eqref{eq:consistent} \\\bottomrule
+\end{tabular}
+\end{table}
+Time is retarded observer time after removing the constant propagation delay. Source and observer panels do not represent colocated systems at one global time. No cosmological redshift is included. The illustrative distance is not a fit to an astronomical event, and magnified ring motion must not be read as its physical displacement.
+
+\section{Axial Schwarzschild perturbations}\label{sec:rw}
+\subsection{Background and master equation}
+A separate calculation perturbs one Schwarzschild black hole of mass $M$. For axial gravitational multipoles $\ell\geq2$, the master field obeys the Regge--Wheeler equation~\cite{regge1957,maassen2003}
+\begin{equation}\label{eq:rw}
+\partial_t^2\psi=\partial_{r_*}^2\psi-V_\ell(r)\psi,
+\end{equation}
+with
+\begin{equation}\label{eq:potential}
+V_\ell(r)=\left(1-\frac{2M}{r}\right)
+\left[\frac{\ell(\ell+1)}{r^2}-\frac{6M}{r^3}\right],\qquad
+r_*=r+2M\ln\left(\frac{r}{2M}-1\right).
+\end{equation}
+The tortoise coordinate places the horizon at $r_*\to-\infty$ and spatial infinity at $r_*\to+\infty$. The potential vanishes in both limits and forms a scattering barrier between them. For $M=1$, $\ell=2$ and $r=3$, Eq.~\eqref{eq:potential} gives $V_2=4/27$, providing an elementary implementation check.
+
+The variable $\psi$ is an axial master function, not an observer strain with an assigned source distance and angular projection. The present program does not reconstruct a full metric waveform, fit eigenfrequencies or determine the mass and spin of a merger remnant. Damped oscillations in a time series can motivate a later mode analysis, but they do not by themselves establish a measured quasinormal spectrum.
+
+\subsection{Stable tortoise-coordinate inversion}
+To evaluate $V$ on a uniform $r_*$ grid, define $y=r/(2M)-1>0$, $s=\ln y$ and $b=r_*/(2M)-1$. Then
+\begin{equation}
+s+e^s=b,\qquad
+s_{k+1}=s_k-\frac{s_k+e^{s_k}-b}{1+e^{s_k}}.
+\end{equation}
+After convergence, $r=2M(1+e^s)$ and $1-2M/r=e^s/(1+e^s)$. Evaluating the latter ratio directly preserves the small horizon offset even when a floating-point radius rounds to $2M$. Tests check inversion, finite potential values and mass scaling, including $V_{M=2}(2r_*)=V_{M=1}(r_*)/4$ for fixed $\ell$.
+
+\subsection{Initial data and extraction}
+The default domain is $r_*\in[-100,200]$ with $M=1$, $\ell=2$, nominal spacing $\Delta r_*=0.2$ and duration $t=200$. A pulse
+\begin{equation}
+g(r_*)=0.01\exp\left[-\frac{(r_*-30)^2}{2(3)^2}\right]
+\end{equation}
+provides the initial displacement. The initial velocity is $g'(r_*)$, the locally left-moving free-wave choice: $g(r_*+t)$ moves toward decreasing $r_*$. The potential subsequently changes this free-wave behavior. The field is interpolated at $r_*=50$ to produce the observer time series. Alternative outgoing and stationary initial velocities are available as explicit options.
+
+\section{Numerical methods}\label{sec:numerics}
+\subsection{Leapfrog interior update}
+Let $u_j^n$ approximate $\psi(t_n,r_{*,j})$, with uniform spacings $\Delta t$ and $\Delta x=\Delta r_*$. The implemented centered update is
+\begin{equation}\label{eq:leapfrog}
+u_j^{n+1}=2u_j^n-u_j^{n-1}+C^2(u_{j+1}^n-2u_j^n+u_{j-1}^n)-\Delta t^2 V_j u_j^n,
+\quad C=\frac{\Delta t}{\Delta x}.
+\end{equation}
+Its local truncation error is second order in both space and time for smooth solutions. Initial velocity $v^0$ is incorporated using the Taylor value
+\begin{equation}
+u^{-1}=u^0-\Delta t\,v^0+\tfrac12\Delta t^2(D_{xx}u^0-Vu^0).
+\end{equation}
+The program chooses $\Delta t\simeq\Delta x/2$ unless specified otherwise, reducing it slightly when needed to end exactly at the requested final time.
+
+For constant $V$, a Fourier mode in Eq.~\eqref{eq:leapfrog} yields
+\begin{equation}
+\sin^2\left(\frac{\omega\Delta t}{2}\right)=C^2\sin^2\left(\frac{k\Delta x}{2}\right)+\frac{\Delta t^2 V}{4}.
+\end{equation}
+The code rejects time steps violating the conservative interior condition
+\begin{equation}\label{eq:stable}
+\Delta t^2\left(\frac{1}{\Delta x^2}+\frac{\max_j V_j}{4}\right)\leq1.
+\end{equation}
+This interior check does not prove the accuracy of the finite-domain boundary treatment or eliminate all sources of numerical error.
+
+\subsection{Approximate outgoing boundaries}
+At the left edge, waves should leave the computational grid toward the horizon; at the right edge they should leave toward infinity. A first-order outgoing approximation of Mur type~\cite{mur1981} is used. Define $q=(\Delta t-\Delta x)/(\Delta t+\Delta x)$. The edge updates are
+\begin{align}
+u_0^{n+1}&=u_1^n+q(u_1^{n+1}-u_0^n),\\
+u_N^{n+1}&=u_{N-1}^n+q(u_{N-1}^{n+1}-u_N^n).
+\end{align}
+These approximate free-wave outflow. They are not the exact nonlocal radiation conditions for a curved-space potential. Boundary reflections and potential truncation can contaminate late signals. An interior convergence result should therefore be paired with a domain-extension experiment and an explicit observation window.
+
+\subsection{Velocity-Verlet tidal response}
+For the first-order particle displacement, define the known forcing $\mathbf a_n=\ddot H(t_n)\boldsymbol\xi_0/2$. The update is
+\begin{align}
+\delta\boldsymbol\xi_{n+1}&=\delta\boldsymbol\xi_n+\Delta t\,\mathbf v_n+\tfrac12\Delta t^2\mathbf a_n,\\
+\mathbf v_{n+1}&=\mathbf v_n+\tfrac12\Delta t(\mathbf a_n+\mathbf a_{n+1}).
+\end{align}
+Wave-consistent data make $H(t)\boldsymbol\xi_0/2$ the exact solution of the truncated problem, so the numerical forcing integration has a directly available benchmark. This benchmark tests the time integrator and waveform derivatives; it cannot test omitted post-Newtonian source physics.
+
+\subsection{Error measures and convergence}
+For the free-wave benchmark, take $V=0$, $x\in[-30,30]$, $g(x)=\exp[-(x+5)^2/8]$, and initial velocity $-g'(x)$. The exact right-moving solution at $t=4$ is $g(x-4)$. The RMS field error is
+\begin{equation}
+E_h=\left[\frac1{N}\sum_j(u_j-g(x_j-4))^2\right]^{1/2},
+\quad p=\frac{\ln(E_h/E_{h/2})}{\ln2}.
+\end{equation}
+The pulse remains far from the boundaries over this benchmark window. For particles, the maximum norm over particles and sampled times is
+\begin{equation}
+E_{\Delta t}=\max_{n,a}\left\|\delta\boldsymbol\xi_{a,n}^{\mathrm{num}}-
+\tfrac12 H(t_n)\boldsymbol\xi_{a,0}\right\|_2.
+\end{equation}
+The reported default relative error divides this by the peak analytical displacement, not by a value that crosses zero. For successive particle resolutions, observed order uses the actual time-step ratio, which is close to two but can differ because the endpoint is included exactly.
+
+\section{Implementation and reproducibility}
+\subsection{Package organization}
+The project is installable from a \path{src/} layout. Table~\ref{tab:layout} identifies the responsibilities of each layer. Dependency and executable metadata are declared in \path{pyproject.toml}; the optional VPython dependency is not required for headless numerical runs.
+\begin{table}[htbp]\centering
+\caption{Organization of the \texttt{general\_relativity} package.}\label{tab:layout}
+\begin{tabularx}{\linewidth}{lY}\toprule
+Package & Responsibility \\\midrule
+\path{models/} & Analytical polarization geometry and quadrupole inspiral \\
+\path{solvers/} & Regge--Wheeler evolution and numerical tidal response \\
+\path{visualization/} & Physical-data export, plots, GIFs and optional VPython display \\
+\path{cli/} & Argument parsing and command dispatch \\\bottomrule
+\end{tabularx}
+\end{table}
+Physical arrays are kept separate from display effects. In particular, the particle animation multiplies displacement by a recorded gain for visibility; the CSV and NPZ data remain unscaled. GIF frame rate controls playback speed rather than source dynamics. Numerical sampling and animation sampling are separate parameters, with guards against an excessively coarse particle GIF.
+
+The automated suite contains \TestCount\ passing checks. Its numerical checks include zero solutions, linearity, potential values, mass scaling, source energy balance, waveform derivatives, polarizations, convergence and real data/GIF export. Installation checks exercise the command-line interface outside the repository. Published continuous-integration runs additionally check Python 3.10--3.12 and a built wheel. These checks support reproducibility, but are not a substitute for independent physical validation at higher perturbative order.
+
+\section{Results}\label{sec:results}
+\subsection{Polarization geometry}
+Figure~\ref{fig:polarizations} illustrates the sign and orientation of the analytical response. The plus mode alternates between stretching one axis and contracting its perpendicular axis. The cross pattern follows the same geometry in axes rotated by $45^\circ$. The nominal circular configuration is recovered at zero strain. Displacements are transverse to the propagation direction.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{polarization_patterns.pdf}
+\caption{Analytical ring response at selected phases. Gray dotted curves show nominal circles. Strain amplitude 0.2 is deliberately amplified for visibility and is not an astrophysical estimate. This is a first-order displacement visualization, not a finite-amplitude solution.}\label{fig:polarizations}
+\end{figure}
+
+\subsection{Inspiral and numerical particle response}
+For the default source, separation decreases from 12 to 10 over $838.75M$ of retarded time. The peak polarization-vector magnitude is $10^{-5}$. Both amplitude and phase rate increase, as required by Eqs.~\eqref{eq:shrink}--\eqref{eq:driver}. Figure~\ref{fig:inspiral} compares numerical and analytical displacement of a particle nominally at $(1,0)$. The maximum discrepancy over the full ring and run is \TidalErrorPercent\% of peak analytical displacement.
+\begin{figure}[htbp]\centering
+\includegraphics[width=.93\linewidth]{inspiral_response.pdf}
+\caption{Default quadrupole driver and first-order numerical response. Top to bottom: separation, physical strain, $x$ displacement of a reference particle, and numerical-minus-analytical displacement. Strain and displacement are not magnified here. The source stops at the chosen $r=10M$ cutoff, with no merger continuation.}\label{fig:inspiral}
+\end{figure}
+The particle refinement data in Table~\ref{tab:tidal} show error reductions close to four when the time step is approximately halved. The small nonzero error is a discretization effect of the tidal integration. It is not a bound on the leading-order source approximation, which has independent physical truncation errors.
+\begin{table}[htbp]\centering
+\caption{Tidal response convergence, using the maximum physical displacement error.}\label{tab:tidal}
+\input{tidal_response_table.tex}
+\end{table}
+
+\subsection{Schwarzschild wave scattering}
+Figure~\ref{fig:rw} shows the default potential, waveform and selected grid snapshots. The initial pulse interacts with the barrier and produces an outgoing signal with decaying oscillations. Portions of the field travel toward the horizon and outward. The calculation demonstrates time evolution of a black-hole perturbation, while the plotted master function has the normalization set by the initial pulse.
+\begin{figure}[htbp]\centering
+\includegraphics[width=.95\linewidth]{regge_wheeler_evolution.pdf}
+\caption{Regge--Wheeler evolution for $M=1$, $\ell=2$, $\Delta r_*=0.2$, default $\Delta t\simeq0.1$ and observer at $r_*=50$. Snapshots are selected from the full numerical grid. The damped signal is displayed without an eigenfrequency fit or a strain reconstruction.}\label{fig:rw}
+\end{figure}
+A three-resolution waveform comparison over $0\leq t\leq120$ uses $\Delta r_*=0.4,0.2,0.1$. After time interpolation to the coarse sampling, successive RMS differences yield an observed self-convergence order \RWOrder. This is evidence of approximately second-order behavior for this setup and window; interpolation and finite-domain errors remain part of that experiment.
+
+\subsection{Exact free-wave benchmark}
+Table~\ref{tab:free} reports the exact-solution test. Its observed order is approximately two at successive refinements. Figure~\ref{fig:convergence} places the free-field and tidal convergence curves beside second-order reference slopes. The vertical axes measure different quantities and should not be compared as equal physical errors.
+\begin{table}[htbp]\centering
+\caption{Free-wave field error at $t=4$, with $\Delta t=\Delta r_*/2$ before endpoint adjustment.}\label{tab:free}
+\input{free_wave_table.tex}
+\end{table}
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{convergence.pdf}
+\caption{Measured errors and second-order reference slopes. Left: free-wave RMS field error against grid spacing. Right: maximum physical particle displacement error against the actual time step. Each benchmark tests a stated truncated problem with its own error norm.}\label{fig:convergence}
+\end{figure}
+
+\subsection{Finite-domain sensitivity}
+To separate time-interpolation effects from boundary effects, the domain comparison fixes both $\Delta r_*=0.2$ and $\Delta t=0.1$ while extending the grid from $[-100,200]$ to $[-150,250]$. Both calculations run to $t=350$ and use the same physical initial pulse and extraction location. Figure~\ref{fig:boundaries} compares the waveforms and their pointwise difference.
+
+\input{boundary_metrics.tex}
+
+A late discrepancy is a reason to restrict interpretation or improve the boundary treatment, not to label every late oscillation a physical tail. The wider domain is still finite, so agreement between the two calculations alone cannot prove agreement with the infinite-domain problem.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{boundary_sensitivity.pdf}
+\caption{Matched-time-step domain-extension experiment. The absolute-difference axis has a $10^{-18}$ plotting floor to display values close to roundoff. Any later domain sensitivity limits interpretation of the small late signal. The comparison is independent of the default $t=200$ production run.}\label{fig:boundaries}
+\end{figure}
+
+\section{Discussion and limitations}
+The results establish a hierarchy of claims. The analytical ring checks tensor geometry. The inspiral-driven ring checks the connection between an approximate source waveform and a first-order detector response. The Regge--Wheeler solver checks the propagation and scattering of an independent linear master field. Agreement with an analytical solution or a refinement slope verifies aspects of each implementation, not the full nonlinear physics of a binary coalescence.
+
+Several limitations are physical rather than numerical. The source is circular, nonspinning and adiabatic; it omits higher post-Newtonian corrections, finite-size matter effects and cosmological redshift. The radius cutoff is not an accuracy certificate. The particle ring is a small, distant, non-backreacting detector, not an accretion flow or an ensemble near the binary. It includes neither detector damping nor light propagation through finite arms. The black-hole calculation assumes a fixed Schwarzschild background, restricts to axial modes and uses approximate finite boundaries.
+
+A second group of limitations concerns interpretation. The prescribed binary and scalar-surface GIFs remain schematic, even when they look suggestive of merger. A dimensionless strain amplitude is not a frequency in hertz. Numerical master-field amplitude is not automatically an astrophysical strain, and visible ring displacement is amplified only for display. Final remnant mass is not generally the sum of component masses because radiation can remove energy; no remnant mass or spin is computed here.
+
+The study can be extended in stages. A calibrated inspiral--merger--ringdown waveform or numerical-relativity data could replace the source driver while retaining a justified distant-detector model. That would be a waveform replay or response calculation unless the nonlinear source evolution were actually solved. The black-hole solver could gain improved radiation boundaries and an explicitly tested mode-extraction procedure. Extensions should preserve normalization and error budgets rather than increasing the apparent realism of plots alone.
+
+\section{Conclusion}
+The project provides a consistent route from polarization geometry to approximate source-driven detector motion and independently to black-hole perturbation evolution. The plus/cross signs, geometric units, coordinate interpretation and initial conditions are explicit. Numerical convergence is measured against an exact free-wave solution, an analytical first-order tidal response and a Schwarzschild waveform refinement study. The observed errors support second-order behavior within the chosen benchmark windows, while the domain-extension experiment highlights the need to control late-time boundary contamination.
+
+The software is an installable Python package with separated models, solvers and rendering, reproducible commands and \TestCount\ passing automated checks. The strongest defensible outcome is therefore a validated educational implementation of linear and leading-order models. A nonlinear merger simulation, observed-strain reconstruction from the axial master variable, and quasinormal-frequency measurement remain outside the implemented scope.
+
+\section*{Acknowledgments}
+I thank Professor Amanda Weltman for suggesting the project and Irvin Martinez for support and mathematical discussions.
+
+\clearpage
+\begin{thebibliography}{9}
+\bibitem{ligo2016} B. P. Abbott et al. (LIGO Scientific Collaboration and Virgo Collaboration), ``Observation of Gravitational Waves from a Binary Black Hole Merger,'' \emph{Physical Review Letters} \textbf{116}, 061102 (2016). \url{https://doi.org/10.1103/PhysRevLett.116.061102}; \url{https://arxiv.org/abs/1602.03837}.
+\bibitem{flanagan2005} E. E. Flanagan and S. A. Hughes, ``The basics of gravitational wave theory,'' \emph{New Journal of Physics} \textbf{7}, 204 (2005), especially Section 3 and Eqs. (3.10)--(3.13). \url{https://doi.org/10.1088/1367-2630/7/1/204}; \url{https://arxiv.org/abs/gr-qc/0501041}.
+\bibitem{peters1963} P. C. Peters and J. Mathews, ``Gravitational Radiation from Point Masses in a Keplerian Orbit,'' \emph{Physical Review} \textbf{131}, 435--440 (1963). \url{https://doi.org/10.1103/PhysRev.131.435}.
+\bibitem{bertotti1998} B. Bertotti, A. Vecchio and L. Iess, ``Gravitational waves from coalescing binaries and Doppler experiments,'' arXiv:gr-qc/9806021 (1998), Section II.A. \url{https://arxiv.org/abs/gr-qc/9806021}.
+\bibitem{regge1957} T. Regge and J. A. Wheeler, ``Stability of a Schwarzschild Singularity,'' \emph{Physical Review} \textbf{108}, 1063--1069 (1957). \url{https://doi.org/10.1103/PhysRev.108.1063}.
+\bibitem{maassen2003} A. Maassen van den Brink, ``WKB analysis of the Regge--Wheeler equation down in the frequency plane,'' arXiv:gr-qc/0303095 (2003), Eqs. (1)--(2). Its displayed convention uses $2M=1$; this manuscript restores $M$ explicitly. \url{https://arxiv.org/abs/gr-qc/0303095}.
+\bibitem{mur1981} G. Mur, ``Absorbing Boundary Conditions for the Finite-Difference Approximation of the Time-Domain Electromagnetic-Field Equations,'' \emph{IEEE Transactions on Electromagnetic Compatibility} \textbf{EMC-23}(4), 377--382 (1981). \url{https://doi.org/10.1109/TEMC.1981.303970}.
+\bibitem{repository} S. Nkele, \emph{General Relativity Toolkit} (2026). \url{https://github.com/Sipho135/General_relativity}.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Reproducing the calculations}
+From a checkout of the accompanying repository~\cite{repository}, create a Python environment and install the project. The numerical commands do not require MATLAB or a graphical desktop.
+\begin{lstlisting}
+python -m pip install -e .
+gr-toolkit animations --polarization both
+gr-toolkit tidal-particles
+gr-toolkit regge-wheeler --convergence
+python -m unittest discover -s tests -v
+\end{lstlisting}
+To regenerate this document, install Tectonic or a TeX distribution with \texttt{pdflatex} and run:
+\begin{lstlisting}
+python docs/thesis/build_thesis.py
+\end{lstlisting}
+The build script reruns the automated suite, regenerates figures and measured tables, and compiles the PDF.
+
+The default runs save physical waveforms, numerical snapshots and parameter manifests under \path{outputs/}. The particle NPZ distinguishes numerical displacement from its analytical benchmark. No display gain is applied to these physical arrays.
+
+\end{document}

@@ -128,6 +128,7 @@ verifies a built wheel outside the source tree. The VPython browser itself is
 not exercised in headless tests. Reference validation manifests are examples,
 not general error bounds for arbitrary parameters.
 
-The [mini-thesis](docs/thesis/gravitational_wave_mini_thesis.pdf) is preserved
-as the original document for the next manuscript revision. No licence has
-been selected for the repository.
+The [revised mini-thesis](docs/thesis/gravitational_wave_mini_thesis_revised.pdf)
+presents the theory, implemented models, convergence results and limitations.
+Its [editable source and build instructions](docs/thesis/README.md) are included.
+No licence has been selected for the repository.
