@@ -2,15 +2,13 @@
 
 - `gravitational_wave_mini_thesis_revised.pdf`: revised scientific manuscript.
 - `gravitational_wave_mini_thesis_revised.tex`: editable LaTeX source.
-- `gravitational_wave_mini_thesis.pdf`: original document, preserved unchanged.
 - `build_thesis.py`: regenerate numerical figures, tables and the revised PDF.
 - `validation_results.json`: measured errors, parameters, code revision and dependency versions.
 - `figures/`: generated vector PDF figures used by the manuscript.
 - `*_table.tex`, `results_metadata.tex`, `boundary_metrics.tex`: generated LaTeX inputs.
 
-The revision corrects the original polarization signs, coordinate/measurement
-interpretation, units and status of the schematic binary animation. It adds
-the implemented quadrupole-driven tidal response, Regge–Wheeler solver,
+The manuscript presents gravitational-wave polarization, the local detector
+response, a quadrupole-driven tidal model, Regge–Wheeler evolution,
 convergence results, a matched-step boundary comparison and reproducibility
 instructions. It does not claim to simulate a nonlinear merger or extract
 quasinormal frequencies.

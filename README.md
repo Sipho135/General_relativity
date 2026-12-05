@@ -130,5 +130,5 @@ not general error bounds for arbitrary parameters.
 
 The [revised mini-thesis](docs/thesis/gravitational_wave_mini_thesis_revised.pdf)
 presents the theory, implemented models, convergence results and limitations.
-Its [editable source and build instructions](docs/thesis/README.md) accompany
-the preserved original PDF. No licence has been selected for the repository.
+Its [editable source and build instructions](docs/thesis/README.md) are included.
+No licence has been selected for the repository.
