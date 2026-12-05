@@ -1,0 +1,17 @@
+{
+  "samples_per_shortest_cycle": [
+    64,
+    128,
+    256
+  ],
+  "maximum_absolute_displacement_error": [
+    8.196522190300912e-08,
+    2.0527514451003805e-08,
+    5.131770844854407e-09
+  ],
+  "error_reduction_ratios": [
+    3.992944304029024,
+    4.000084000552482
+  ],
+  "note": "Numerical first-order response error only; does not bound omitted post-Newtonian or higher-strain corrections."
+}
