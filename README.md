@@ -1,202 +1,133 @@
-# Gravitational-wave visualizations and Schwarzschild perturbations
+# General Relativity Toolkit
 
-Python animations plus a time-domain numerical solver for axial perturbations
-of a Schwarzschild black hole. The GIF animations originally written in MATLAB
-have been converted to Python; MATLAB is no longer required.
-
-| Component | Purpose |
-| --- | --- |
-| VPython particle ring | Illustrate plus/cross transverse displacement |
-| Binary and surface GIFs | Prescribed paths and schematic angular patterns |
-| Regge–Wheeler solver | Numerically evolve a linear black-hole perturbation |
-| Inspiral-driven particle ring | Quadrupole waveform driving a numerical geodesic-deviation response |
-
-The animations prescribe their shapes. The numerical solver independently
-evolves a PDE on a fixed Schwarzschild background. It does not simulate a
-binary merger or solve the full nonlinear Einstein equations, and it does not
-fit or extract quasinormal frequencies.
+Python models, numerical solvers and animations for gravitational-wave
+polarization, a distant test-particle ring and axial Schwarzschild
+perturbations. Scientific assumptions and validation accompany each model.
 
 ## Install
 
-Use Python 3.10 or later. Create an environment:
+Use Python 3.10 or later. From this repository:
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it:
-
-- Linux/macOS: `source .venv/bin/activate`
-- Windows PowerShell: `.venv\Scripts\Activate.ps1`
-- Windows Command Prompt: `.venv\Scripts\activate.bat`
+Activate `.venv` with `source .venv/bin/activate` on Linux/macOS,
+`.venv\Scripts\Activate.ps1` in Windows PowerShell, or
+`.venv\Scripts\activate.bat` in Windows Command Prompt. Then:
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
-NumPy, Matplotlib and Pillow support the solver and GIF export. They run
-without a browser, MATLAB, a graphical desktop or an FFmpeg installation.
-For the optional interactive VPython ring, install the extra requirements:
+This installs NumPy, Matplotlib, Pillow and the `gr-toolkit` command.
+`python -m pip install -r requirements.txt` is an equivalent editable install.
+For the optional interactive VPython display:
 
 ```bash
-python -m pip install -r requirements-vpython.txt
-python gravitationalWave.py
+python -m pip install -e ".[vpython]"
 ```
 
-Enter `+` or `x`. Invalid input prompts again. The original command
-`python gravtationalWave.py` remains supported.
+## Commands
 
-## Export the converted animations
-
-```bash
-python Gravitational_effect_animation.py --polarization both
-```
-
-This writes `outputs/Binary_system.gif`, `outputs/Gravitational_effect_plus.gif`
-and `outputs/Gravitational_effect_cross.gif`. The default is plus only. Use
-`--polarization x`, `--fps 10` or `--output-dir another_folder` to customize it.
-Repeating a run overwrites the matching output files.
-
-| Former MATLAB file | Python replacement |
+| Command | What it runs |
 | --- | --- |
-| `Gravitational_effect_animation.m` | `Gravitational_effect_animation.py` |
-| `binarySystemGIF.m` | `binarySystemGIF.py` |
-| `deformationGIF.m` | `deformationGIF.py` |
-| `polarizationPattern.m` | `polarizationPattern.py` |
+| `gr-toolkit particle-ring` | Interactive plus/cross VPython particle ring |
+| `gr-toolkit animations --polarization both` | Prescribed binary paths and schematic surface GIFs |
+| `gr-toolkit regge-wheeler --convergence` | Numerical Schwarzschild perturbation and free-wave benchmark |
+| `gr-toolkit tidal-particles` | Quadrupole inspiral driving a numerical tidal particle response |
 
-The binary GIF follows two prescribed opposing spiral paths. The scalar
-surface is sin(r + phase) times cos(2 theta) for plus or sin(2 theta) for cross;
-its center is defined as zero. This surface illustrates angular lobes, not a
-spacetime metric or the local plane-wave displacement calculation.
-
-The VPython ring starts with eight distinct particles at unit radius, z = 0,
-and display particle radius 0.1. Both modes use h(t) = A sin(omega t), with
-A = 0.5 and omega = 2 radians per simulation time unit. The deliberately large
-amplitude makes a first-order small-strain approximation visible:
-
-| Mode | x(t) | y(t) | z(t) |
-| --- | --- | --- | --- |
-| Plus | (1 + h/2) x0 | (1 - h/2) y0 | z0 |
-| Cross | x0 + (h/2) y0 | y0 + (h/2) x0 | z0 |
-
-Each frame uses equilibrium positions, avoiding drift and identity swaps.
-Cross is plus with axes rotated by 45 degrees. All particles share one z
-plane, so the display shows local transverse deformation. Adjust it with
-`animate("x", duration=20, dt=0.01, fps=100, amplitude=0.1)` after importing
-`animate` from `gravitationalWave`. `dt` advances simulation time; `fps` sets
-the requested playback rate.
-
-## Inspiral-driven test particles
+Each command accepts `--help`. The equivalent module entry point is
+`python -m general_relativity`, for example:
 
 ```bash
-python tidal_particles.py
+python -m general_relativity regge-wheeler --convergence
+python -m general_relativity tidal-particles --inclination 1.5707963267948966
 ```
 
-This produces a combined animation of a leading-order circular inspiral, a
-magnified distant test-particle ring and its two physical wave polarizations.
-It uses quadrupole energy loss and numerically integrates first-order geodesic
-deviation. The output folder `outputs/tidal_particles/` contains a GIF,
-a diagnostic PNG, unscaled strain CSV, physical particle displacement NPZ
-and a JSON manifest with the display magnification and integration error.
+GIF rendering and numerical solvers work without MATLAB, a browser or FFmpeg.
+The VPython command requires a browser and the optional dependency.
 
-The default total mass is 1 in G=c=1 units, with separation decreasing from
-12 to 10. Source time and retarded observer time are aligned after removing
-the constant propagation delay. The model stops before merger. The ring is
-in the distant wave zone and is small relative to the wavelength; it is not
-a set of particles orbiting near the binary. Its motion represents proper
-separations in a local detector frame, not changes in TT-gauge coordinates.
+## Project layout
 
-Use `--inclination 1.5707963267948966` for edge-on, primarily plus polarization,
-or `--distance 20000` to halve the physical strain. Magnification adjusts only
-the display. See [the equations, assumptions and sources](docs/tidal_model.md).
-This toy model is independent of the Regge–Wheeler solver.
-
-![Inspiral-driven test particles](examples/tidal_particles.png)
-
-## Run the numerical solver
-
-```bash
-python regge_wheeler.py --convergence
-```
-
-The default is an ingoing Gaussian pulse, M = 1, ell = 2, center r* = 30,
-width = 3, amplitude = 0.01, observer r* = 50, domain [-100, 200], spacing 0.2,
-time step approximately 0.1, and final time 200. Coordinates and times use
-geometric units G = c = 1. With M = 1, they can be read in units of M.
-For another mass, scale the domain, pulse, observer and duration yourself.
-
-```bash
-python regge_wheeler.py --ell 3 --dx 0.1 --duration 150 --observer 60 --output-dir outputs/ell3
-```
-
-Outputs:
-
-| File | Contents |
+| Location | Responsibility |
 | --- | --- |
-| `waveform.csv` | Time and master-function value interpolated at the observer |
-| `potential.csv` | Tortoise radius and Regge–Wheeler potential |
-| `snapshots.npz` | Arrays `x`, `times`, `psi` for selected full-grid snapshots |
-| `run.json` | Input parameters, actual grid spacing/time step, units and limitations |
-| `diagnostics.png` | Potential, observer waveform and selected snapshots |
-| `convergence.json` | Exact free-wave benchmark, when `--convergence` is supplied |
+| `src/general_relativity/models/` | Analytical waveforms, particle geometry and polarization patterns |
+| `src/general_relativity/solvers/` | Regge–Wheeler evolution and numerical geodesic-deviation response |
+| `src/general_relativity/visualization/` | Plots, GIFs, optional VPython rendering and result exports |
+| `src/general_relativity/cli/` | Argument parsing and command dispatch |
+| `tests/` | Physics regressions, numerical convergence, exports and CLI integration |
+| `docs/models/` | Model equations, assumptions and scientific references |
+| `docs/thesis/` | Original mini-thesis and manuscript context |
+| `examples/regge_wheeler/` | Versioned reference plot, run manifest and validation results |
+| `examples/tidal_particles/` | Versioned particle-model plot, run manifest and validation results |
+| `outputs/` | Generated runs and build verification; ignored by Git |
 
-![Default numerical run](examples/schwarzschild_waveform.png)
+All Python filenames use `snake_case`. The old root-level scripts were
+replaced with the installed package and unified command. See the
+[filename and command migration map](docs/project_structure.md).
 
-### Equation and method
+## Models and outputs
 
-The solver evolves
+**Particle ring and schematic GIFs.** The interactive ring applies first-order
+plus or cross displacement to eight particles on a unit ring. Both modes use
+the same sinusoidal strain. Its default amplitude is deliberately exaggerated.
+The binary GIF follows prescribed opposing paths; the scalar surface depicts
+angular polarization lobes. Neither is a numerical merger calculation.
 
-$$\partial_t^2\psi=\partial_{r_*}^2\psi-V_\ell(r)\psi,$$
+The GIF command writes `outputs/binary_orbit.gif`,
+`outputs/wave_surface_plus.gif` and `outputs/wave_surface_cross.gif`.
+Use `--output-dir` and `--fps` to change the destination and playback speed.
 
-$$V_\ell(r)=\left(1-\frac{2M}{r}\right)
-\left(\frac{\ell(\ell+1)}{r^2}-\frac{6M}{r^3}\right),\qquad
-r_*=r+2M\log\left(\frac{r}{2M}-1\right).$$
+**Schwarzschild solver.** This evolves linear axial perturbations on a fixed
+black-hole background, using a second-order finite-difference/leapfrog method
+and approximate outgoing boundaries. It exports `waveform.csv`,
+`potential.csv`, `snapshots.npz`, `run.json` and `diagnostics.png` under
+`outputs/regge_wheeler/`. `--convergence` adds `convergence.json`.
+Finite boundaries and omitted nonlinear physics limit interpretation of results.
+See [equations and numerical method](docs/models/regge_wheeler.md).
 
-Here ell >= 2 specifies an axial gravitational multipole. The tortoise
-coordinate is inverted using Newton iteration in log((r-2M)/(2M)), which
-avoids subtractive cancellation near the horizon. The potential keeps that
-small offset even when the displayed areal radius rounds to 2M.
+![Schwarzschild numerical evolution](examples/regge_wheeler/diagnostics.png)
 
-A centered second-order finite-difference stencil and leapfrog update evolve
-the field. A Taylor expansion supplies the initial time level. A conservative
-interior stability check requires
+**Inspiral-driven particles.** A leading circular quadrupole waveform drives
+first-order geodesic deviation for a distant ring. Physical strain and particle
+displacements are exported without magnification; the GIF alone magnifies
+motion for visibility and labels its gain. Outputs are `waveform.csv`,
+`particles.npz`, `run.json`, `diagnostics.png` and `tidal_particles.gif` under
+`outputs/tidal_particles/`. The model stops before merger and does not evolve
+particles orbiting close to the source. See [the model and its initial
+conditions](docs/models/tidal_particles.md).
 
-$$\Delta t^2\left(\frac{1}{\Delta r_*^2}+\frac{\max V}{4}\right)\leq1.$$
+![Inspiral-driven particles](examples/tidal_particles/diagnostics.png)
 
-By default dt is half the actual spatial spacing. The final dt is reduced
-slightly when needed to end exactly at the requested duration. Unstable steps
-are rejected. Initial velocity gives a locally ingoing, outgoing or stationary
-Gaussian, controlled with `--direction`; the potential then scatters it.
+The inspiral and Schwarzschild models are independent. Neither computes a full
+nonlinear binary merger or extracts quasinormal frequencies.
 
-Both finite boundaries use a first-order Mur outgoing approximation. This is
-not an exact radiation boundary for the curved-space potential. Enlarge the
-domain and compare results before interpreting late-time tails or ringdown
-measurements. Refining the interior grid does not eliminate finite-domain
-error. The included convergence tests use times before strong boundary returns.
+## Use from Python
 
-For the underlying potential and tortoise-coordinate convention, see
-[A. Maassen van den Brink, equations (1)–(2)](https://arxiv.org/abs/gr-qc/0303095).
-That paper uses 2M = 1; the equations above restore M explicitly.
+```python
+from general_relativity.models.inspiral import quadrupole_inspiral
+from general_relativity.solvers.regge_wheeler import solve_regge_wheeler
+from general_relativity.solvers.tidal_response import integrate_response, ring_positions
 
-## Validation
+wave = quadrupole_inspiral()
+displacement = integrate_response(wave, ring_positions())
+black_hole = solve_regge_wheeler(duration=100)
+```
+
+## Validate
 
 ```bash
 python -m unittest discover -s tests -v
+python -m pip wheel --no-deps --wheel-dir outputs/wheels .
 ```
 
-The suite checks particle identities, polarization rotation, real multi-frame
-GIF exports, tortoise inversion, known potential values, mass scaling, zero
-solutions, linearity, stability rejection and output files. A positive constant
-potential is checked against a harmonic oscillator; a free pulse is compared
-against its exact travelling-wave solution and checked as it leaves the grid.
-Both the exact free-wave benchmark and Schwarzschild waveform self-convergence
-show approximately second-order accuracy under successive grid refinement.
-VPython browser rendering is not exercised by these headless tests.
+Tests cover physical invariants, numerical convergence, real GIF/data export
+and the installed command-line interface. CI runs on Python 3.10–3.12 and
+verifies a built wheel outside the source tree. The VPython browser itself is
+not exercised in headless tests. Reference validation manifests are examples,
+not general error bounds for arbitrary parameters.
 
-GitHub Actions installs the base requirements and runs the suite on Python
-3.10, 3.11 and 3.12. `examples/validation.json` records sample convergence and
-boundary-extension comparisons, not a general error bound for arbitrary runs.
-Reproduce the default example with `python regge_wheeler.py --convergence`.
-
-Generated data and GIFs belong in `outputs/`, which Git ignores. The companion
-`Gravitational_wave_NKLSIP004.pdf` is retained. No licence has been selected.
+The [mini-thesis](docs/thesis/gravitational_wave_mini_thesis.pdf) is preserved
+as the original document for the next manuscript revision. No licence has
+been selected for the repository.

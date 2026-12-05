@@ -70,7 +70,7 @@ coordinate position moves.
 
 ## 3. Physical data versus display
 
-Run `python tidal_particles.py`. Length and time use the same geometric unit;
+Run `gr-toolkit tidal-particles`. Length and time use the same geometric unit;
 with the default M=1, read them in units of total mass. Angles are radians.
 Masses entered in solar masses need conversion to geometric units first.
 The source panel uses orbital phase Phi/2 and barycentric mass ratios.

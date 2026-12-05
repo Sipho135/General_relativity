@@ -5,9 +5,9 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from binarySystemGIF import binary_paths, binary_system_gif
-from deformationGIF import deformation_gif
-from polarizationPattern import polarization_pattern, surface_values
+from general_relativity.visualization.binary_orbit import binary_paths, binary_system_gif
+from general_relativity.visualization.wave_surface import deformation_gif
+from general_relativity.models.polarization import polarization_pattern, surface_values
 
 
 class AnimationConversionTests(unittest.TestCase):
